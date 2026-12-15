@@ -1,7 +1,28 @@
 import json
 from utils import LABELS
 
-PROMPT_VERSION = "v4"
+LABEL_SCHEMA = LABEL_SCHEMA = {
+    "type": "object",                       # the outer { }
+    "properties": {
+        "labels": {                         # it has one field, "labels"...
+            "type": "array",                # ...which is a list [ ]
+            "items": {                      # each item in the list is:
+                "type": "object",           #   a { }
+                "properties": {             #   with these three fields:
+                    "index":  {"type": "integer"},
+                    "reason": {"type": "string"},
+                    "label":  {"type": "string",
+                               "enum": ["hawkish", "dovish", "neutral"]},  # only these 3 values allowed
+                },
+                "required": ["index", "reason", "label"],   # all three must appear (in this order)
+                "additionalProperties": False,              # and no other fields
+            },
+        },
+    },
+    "required": ["labels"],                 # the outer object must have "labels"
+    "additionalProperties": False,          # and nothing else
+}
+PROMPT_VERSION = "v5"
 SYSTEM_PROMPT = """You are the head of rates strategy at a bulge-bracket sales and trading desk. Your job is to read FOMC policy statements and judge what each sentence signals about the direction of the Federal Reserve's next interest rate move.
 
 TASK
@@ -46,7 +67,13 @@ def llm_classify(client, sentences, model="claude-haiku-5-5"):
         max_tokens=10000,
         system=SYSTEM_PROMPT,
         messages=[{"role": "user", "content": indexed_sentences}],
-        cache_control={"type": "ephemeral"}
+        cache_control={"type": "ephemeral"},
+        output_config={
+            "format": {
+            "type": "json_schema",
+            "schema": LABEL_SCHEMA,
+            }
+        }
     )
 
     if response.stop_reason != "end_turn":

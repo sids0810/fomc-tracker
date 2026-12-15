@@ -66,14 +66,28 @@ The latest meeting (2026-12-09, another hike) changed 21% from October.
 - **Misses the 2024 easing cycle:** the January 2024 pivot scored *more* hawkish than December 2023 (+0.27 vs +0.18), and the three 2024 cuts scored +0.07, 0.00 and 0.00. That's the same weakness the gold set exposed: easing language ("further progress", "better balance") isn't recognized.
 - Warsh-era statements have only 8–11 sentences (14–22 before), so each sentence moves average tone more. Net tone is the fairer comparison across the June 2026 format change.
 
-**Claude (preliminary, prompt v4).** On the 2024-09-18 statement (a 50bp cut), Claude labels every one of RoBERTa's problem sentences correctly, including reading Bowman's dissent as hawkish because she wanted a *smaller* cut. Result: 3 hawkish, 4 dovish, 8 neutral, so avg tone −0.07 and net tone −0.14 (dovish), against RoBERTa's +0.07 / +0.14 (hawkish).
+**Claude on the gold set (prompt v5).** Same 30 sentences, same metrics:
 
-Getting there took four prompt versions, driven by repeated runs of the same statement:
-- **v2:** a "use context" rule let the model label sentences by the statement's overall direction, so it was limited to unclear sentences only.
-- **v3:** a borderline sentence ("strongly committed to... returning inflation to its 2 percent objective") flipped between neutral and hawkish across runs, moving the statement's tone from −0.07 to 0.00, so the boilerplate rule was made explicit.
-- **v4:** one run gave Bowman's dissent the label "dovish" while its own reason said "hawkish", and tightening the boilerplate rule had pushed factual economic descriptions toward neutral. The fixes: ask for the reason *before* the label, so the label follows from the reasoning, and state that factual descriptions still count.
+| | FOMC-RoBERTa | Claude Haiku 5.5 | Claude Sonnet 5.5 |
+|---|---|---|---|
+| Overall accuracy | 66.7% | 90.0–93.3% (3 runs) | 93.3% |
+| High-confidence accuracy | 65.0% | 95–100% | 95.0% |
+| Dovish accuracy | 43% | 86–100% | 100% |
+| Opposite-direction errors | 5 | 0 | 0 |
 
-Run-to-run consistency on the full gold set is the next check before trusting Claude's scores.
+- **No opposite-direction errors.** Claude never read a hawkish sentence as dovish or the reverse, so its mistakes can soften a statement's tone but never flip its direction.
+- **Consistent:** across repeated Haiku runs, 29 of 30 labels were identical. The one sentence that flipped ("financial conditions remain accommodative") is a borderline case the rules don't clearly cover, so accuracy is reported as a range rather than the best run.
+- **The remaining misses are about definitions, not reading ability.** They're sentences I had marked low-confidence myself (reserve-management purchases, plain data dependence) or that fall between rules (a *steady* labor market: strong, or neutral?).
+- **Haiku vs Sonnet:** indistinguishable on this set (a one-sentence difference, within run-to-run noise), and Sonnet costs about 20 times as much, so Haiku is the default unless the holdout set shows otherwise.
+- **The score is flattered.** Several prompt rules were written from what this gold set taught me, so a holdout set of new sentences is needed for a fair number.
+
+On a single statement (2024-09-18, a 50bp cut), Claude labels every one of RoBERTa's problem sentences correctly, including reading Bowman's dissent as hawkish because she wanted a *smaller* cut: avg tone −0.07 and net tone −0.14 (dovish), against RoBERTa's +0.07 / +0.14 (hawkish).
+
+**How the prompt got there (five versions):**
+- **v2:** a "use context" rule let the model label sentences by the statement's overall direction, so context was limited to unclear sentences only.
+- **v3:** a borderline sentence ("strongly committed to... returning inflation to its 2 percent objective") flipped between neutral and hawkish across runs, so the boilerplate rule was made explicit.
+- **v4:** one run gave Bowman's dissent the label "dovish" while its own reason said "hawkish". The fix was asking for the reason *before* the label, so the label follows from the reasoning. Factual economic descriptions were also confirmed to count.
+- **v5:** Sonnet once returned invalid JSON (a stray quote). The API's structured outputs now enforce a JSON schema, so the reply always parses and labels are limited to the three allowed values. Haiku's labels were unchanged by the switch.
 
 ---
 
@@ -87,7 +101,8 @@ fomc-tracker/
 ├── plot.py         # Stage 4: change chart
 ├── roberta.py      # FOMC-RoBERTa loading and classification
 ├── llm.py          # Claude prompt, prompt version and classification with output validation
-├── evaluate.py     # gold-set evaluation, reusable for any model
+├── evaluate.py     # gold-set evaluation, reusable for any model (runs FOMC-RoBERTa)
+├── llm_evaluate.py # Claude on the gold set, with cached responses per date, model and prompt version
 ├── score.py        # statement-level tone scores
 ├── test_api.py     # quick single-statement check of the Claude labeller
 ├── data/
@@ -154,16 +169,17 @@ Downloads are cached, so rerunning `scrape.py` only fetches new meetings.
 
 - **Small gold set.** 30 sentences gives noisy accuracy estimates, especially per label (only 7 dovish examples, so the 43% dovish accuracy is a rough figure).
 - **The gold set flatters the Claude prompt.** Several prompt rules were written from the gold set's errors, so a separate holdout set of new sentences is needed for a fair score.
-- **LLM output varies between runs.** The same statement can get a different label on a borderline sentence. Responses will be cached, and run-to-run consistency will be measured.
+- **LLM output varies between runs.** On the gold set, 1 of 30 labels flipped between runs. Responses are cached, so a scored run is reproducible, but a rerun with fresh calls can differ slightly on borderline sentences.
 - **Every sentence counts equally.** The rate decision is the most important sentence but weighs the same as boilerplate.
 - **Coverage starts in 2021.** The 2010-2020 archive pages use a different layout and haven't been added yet.
 
 ## Next steps
 
-- [ ] Claude gold-set evaluation, with a run-to-run consistency check (and a majority vote across runs if labels flip often)
+- [x] Claude gold-set evaluation, with a run-to-run consistency check
+- [x] Haiku vs Sonnet comparison on the gold set
 - [ ] More dovish gold sentences (only 7 so far)
 - [ ] Holdout test set of new, unseen sentences
-- [ ] Haiku vs Sonnet comparison (accuracy and cost)
+- [ ] Haiku vs Sonnet on the holdout set, with token costs
 - [ ] Score all statements with the chosen model, and plot tone over time
 - [ ] Event study: does statement tone move the 2-year Treasury yield on announcement day?
 - [ ] Add the 2010-2020 archive
@@ -184,7 +200,7 @@ What I learned along the way, roughly in order:
 - **Data validation:** reading summary statistics to catch problems, and why a chart that silently drops data is as bad as a script that drops files
 - **Evaluation:** building a gold set, label definitions, confidence ratings, class imbalance, confusion matrices, and the difference between random and systematic errors
 - **Pretrained models:** Hugging Face pipelines, tokenizers, label maps and batching
-- **LLM APIs:** the Messages API, thinking blocks and stop reasons, writing a rulebook prompt, structured JSON output with validation, prompt caching, prompt versioning, and non-determinism
+- **LLM APIs:** the Messages API, thinking blocks and stop reasons, writing a rulebook prompt, structured outputs with a JSON schema, validation, prompt caching, prompt versioning, response caching, and measuring non-determinism across runs
 - **Code structure:** refactoring into shared modules, functions that measure without side effects, passing functions as arguments, and keeping secrets out of code
 
 The most useful lesson was methodological: **define what "correct" means and measure against it before trusting any model.** The gold set is what showed that a model with high confidence scores was still systematically wrong on the sentences that matter most.
