@@ -1,7 +1,9 @@
 import json
-from utils import LABELS
+from utils import LABELS, load_statement, split_sentences, DATA_DIR
 
-LABEL_SCHEMA = LABEL_SCHEMA = {
+CACHE_DIR = DATA_DIR / "llm_cache"
+
+LABEL_SCHEMA = {
     "type": "object",                       # the outer { }
     "properties": {
         "labels": {                         # it has one field, "labels"...
@@ -14,7 +16,7 @@ LABEL_SCHEMA = LABEL_SCHEMA = {
                     "label":  {"type": "string",
                                "enum": ["hawkish", "dovish", "neutral"]},  # only these 3 values allowed
                 },
-                "required": ["index", "reason", "label"],   # all three must appear (in this order)
+                "required": ["index", "reason", "label"],   # all three must appear 
                 "additionalProperties": False,              # and no other fields
             },
         },
@@ -54,6 +56,22 @@ Return only a JSON object in exactly this shape, with no other text before or af
 
 Each "reason" must be one short sentence. Each "label" must be one of "hawkish", "dovish", or "neutral", in lowercase."""
 
+def get_llm_labels(client, date, model, tag):
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cache_path = CACHE_DIR / f"{date}_{model}_{tag}.json"
+    if cache_path.exists():
+        with open(cache_path, "r", encoding="utf-8") as f:
+            cached_response = json.load(f)
+        if cached_response['sentences'] != split_sentences(load_statement(date)):
+            raise ValueError(f"Outdated cache file. Please delete: {cache_path}")
+    else:
+        sentences = split_sentences(load_statement(date))
+        labels, reasons = llm_classify(client, sentences, model=model)
+        cached_response = {'date': date, "model": model, "tag": tag, "sentences": sentences, 'labels': labels, 'reasons': reasons}
+        with open(cache_path, "w", encoding="utf-8") as file:
+            json.dump(cached_response, file, indent=2)
+    return cached_response['sentences'], cached_response['labels'], cached_response['reasons']
+
 def llm_classify(client, sentences, model="claude-haiku-5-5"):
 
     indexed_sentences = []
@@ -81,6 +99,11 @@ def llm_classify(client, sentences, model="claude-haiku-5-5"):
     text_block = next((block for block in response.content if block.type == 'text'),None)
     if text_block is None:
         raise ValueError("No text block returned")
+
+    print(f"Caching Analytics:")
+    print(f"input_tokens: {response.usage.input_tokens}")
+    print(f"cache_creation_input_tokens: {response.usage.cache_creation_input_tokens}")
+    print(f"cache_read_input_tokens: {response.usage.cache_read_input_tokens}")
 
     json_output = text_block.text
     try:

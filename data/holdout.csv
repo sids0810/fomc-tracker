@@ -1,0 +1,16 @@
+date,sentence,label,rationale,confidence,low_reason
+12/10/2025,"Job gains have slowed this year, and the unemployment rate has edged up through September.",dovish,higher umployment usually leads to lowering interest rates and policy easing,high,
+10/29/2025,The Committee is attentive to the risks to both sides of its dual mandate and judges that downside risks to employment rose in recent months.,dovish,similar statement about possible labor market weakning in upcoming months,high,
+3/17/2021,Inflation continues to run below 2 percent.,dovish,low inflation usually leads to dovish policy to increase consumption spending ,high,
+9/16/2026,"The Committee decided to raise the target range for the federal funds rate by 1/4 percentage point to 3-3/4 to 4 percent, in support of the Federal Reserve's dual mandate.",hawkish,"increasing interest rates, direct interest rate policy sentence",high,
+5/4/2022,"In addition, the Committee decided to begin reducing its holdings of Treasury securities and agency debt and agency mortgage-backed securities on June 1, as described in the Plans for Reducing the Size of the Federal Reserve's Balance Sheet that were issued in conjunction with this statement.",hawkish,QT,high,
+11/7/2024,"Since earlier in the year, labor market conditions have generally eased, and the unemployment rate has moved up but remains low.",dovish,weaker labor market,high,
+12/15/2021,"In light of inflation developments and the further improvement in the labor market, the Committee decided to reduce the monthly pace of its net asset purchases by $20 billion for Treasury securities and $10 billion for agency mortgage-backed securities.",hawkish,tapering,high,
+12/15/2021,"In support of these goals, the Committee decided to keep the target range for the federal funds rate at 0 to 1/4 percent.",neutral,"no change in interest rates, interest rate policy sentence itself gives no insight on future policy",high,
+1/28/2026,Available indicators suggest that economic activity has been expanding at a solid pace.,hawkish,expansion in the economy tilts hawkish,low,no clear conclusion on what is coming next
+7/26/2023,The Committee will continue to assess additional information and its implications for monetary policy.,neutral,data dependency sentence,high,
+7/31/2024,Austan D. Goolsbee voted as an alternate member at this meeting.,neutral,alternative voting sentence,high,
+9/17/2025,Recent indicators suggest that growth of economic activity moderated in the first half of the year.,dovish,moderating growth tilts dovish,low,no clear outcome 
+4/29/2026,"Inflation is elevated, in part reflecting the recent increase in global energy prices.",hawkish,directly related to the dual mandate being out of balance,high,
+1/26/2022,"Beginning in February, the Committee will increase its holdings of Treasury securities by at least $20 billion per month and of agency mortgage-backed securities by at least $10 billion per month.",dovish,"QE, but tapering",low,could be the last step of the taper
+12/18/2024,"In support of its goals, the Committee decided to lower the target range for the federal funds rate by 1/4 percentage point to 4-1/4 to 4-1/2 percent.",dovish,lowering interest rate sentence,high,

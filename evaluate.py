@@ -2,14 +2,16 @@ import pandas as pd
 from utils import load_gold, check_gold, DATA_DIR
 from roberta import load_classifier, classify
 
+EVAL_SET = 'holdout'
+
 def accuracy(gold, pred_col):
     matches = (gold['label'] == gold[pred_col])
     total_accuracy = matches.mean()
     high_confidence_accuracy = matches[gold['confidence']=='high'].mean()
     return total_accuracy, high_confidence_accuracy
 
-def report(gold, pred_col, score_col = None, reason_col = None):
-    print(f"=== Results for {pred_col} ===")
+def report(gold, pred_col, set_name, score_col = None, reason_col = None):
+    print(f"=== Results of {pred_col} for {set_name} ===")
     confusion_matrix = pd.crosstab(gold['label'],gold[pred_col])
     print("Confusion Matrix:")
     print(confusion_matrix)
@@ -36,8 +38,9 @@ def report(gold, pred_col, score_col = None, reason_col = None):
         print("------------------------------------------------------------------------------------")
    
 if __name__ == "__main__":
-    check_gold()
-    gold = load_gold()
+    path = DATA_DIR / f"{EVAL_SET}.csv"
+    check_gold(path)
+    gold = load_gold(path)
     classifier = load_classifier()
     labels, scores = classify(classifier, list(gold["sentence"]))
     gold["roberta_label"] = labels
@@ -45,5 +48,5 @@ if __name__ == "__main__":
     total_accuracy, high_confidence_accuracy = accuracy(gold, "roberta_label")
     print(f"Overall Accuracy: {total_accuracy:.1%}")
     print(f"High Confidence Accuracy: {high_confidence_accuracy:.1%}")
-    report(gold, "roberta_label", "roberta_score")
-    gold.to_csv(DATA_DIR / "gold_predictions.csv", index=False)
+    report(gold, set_name=EVAL_SET, pred_col="roberta_label", score_col="roberta_score")
+    gold.to_csv(DATA_DIR / f"{EVAL_SET}_predictions.csv", index=False)

@@ -27,20 +27,20 @@ def normalize_text(text):
     cleaned = " ".join(translated.split())
     return cleaned
 
-def load_gold():
-    gold = pd.read_csv(DATA_DIR / "gold.csv")
+def load_gold(path = DATA_DIR/"gold.csv"):
+    gold = pd.read_csv(path)
     gold['date'] = pd.to_datetime(gold['date'])
     gold['date'] = gold['date'].dt.strftime('%Y-%m-%d')
     gold['label'] = gold['label'].str.strip().str.lower()
     gold['sentence'] = gold['sentence'].apply(normalize_text)
     gold['confidence'] = gold['confidence'].str.strip().str.lower()
     gold['rationale'] = gold['rationale'].str.strip()
-    gold['low_reason'] = gold['low_reason'].str.strip()
     gold['low_reason'] = gold['low_reason'].fillna("")
+    gold['low_reason'] = gold['low_reason'].str.strip()
     return gold
 
-def check_gold():
-    gold = load_gold()
+def check_gold(path=DATA_DIR / "gold.csv"):
+    gold = load_gold(path)
     dates = list(gold['date'])
     sentences = list(gold['sentence'])
     failures = []
@@ -50,7 +50,7 @@ def check_gold():
         if sentences[i] not in statement_sentences:
             failures.append((dates[i], sentences[i][:60]))
     if failures == []:
-        print(f"Success: {len(gold)}/{len(gold)} gold sentences found")
+        print(f"Success: {len(gold)}/{len(gold)} {path.stem} sentences found")
     else:
         raise ValueError(f"Following dates failed: {failures}")
 
